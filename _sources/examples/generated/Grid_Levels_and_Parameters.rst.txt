@@ -1297,8 +1297,8 @@ these functions vist
 
 - `Colored Surface Temperature
   Plot <https://unidata.github.io/python-awips/examples/generated/Colored_Surface_Temperature_Plot.html>`__
-- `Grids and
-  Cartopy <https://unidata.github.io/python-awips/examples/generated/Grids_and_Cartopy.html>`__
+- `Colorized Grid
+  Data <https://unidata.github.io/python-awips/examples/generated/Colorized_Grid_Data.html>`__
 - `Satellite
   Imagery <https://unidata.github.io/python-awips/examples/generated/Satellite_Imagery.html>`__
 - `Upper Air BUFR

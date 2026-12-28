@@ -106,7 +106,7 @@ the initial forecast run.
 
     # Note the order is Lon,Lat and not Lat,Lon
     point = Point(-104.67,39.87)
-    model="NAM40"
+    model="RRFS-NA"
     
     # Get latest forecast cycle run
     timeReq = DataAccessLayer.newDataRequest("grid")
@@ -132,7 +132,7 @@ the initial forecast run.
 
 .. parsed-literal::
 
-    Using NAM40 forecast time [<DataTime instance: 2026-09-02 12:00:00 (0) >]
+    Using RRFS-NA forecast time [<DataTime instance: 2026-12-28 06:00:00 (0) >]
 
 
 `Top <https://unidata.github.io/python-awips/examples/generated/Forecast_Model_Vertical_Sounding.html>`__
@@ -155,28 +155,43 @@ wind components.
 .. code:: ipython3
 
     def get_surface_data(modelName, location, time):
-        """ model name, location, and timeRange desire """
-        
-        # request data and sort response
-        pressure,temp,dpt,ucomp,vcomp = [],[],[],[],[]
-        use_parms = ['T','DpT','uW','vW','P']
-        use_level = "0.0FHAG"
-        
-        sndObject = ModelSounding.getSounding(modelName, use_parms, [use_level], location, time)
-        if len(sndObject) > 0:
-            for time in sndObject._dataDict:
-                pressure.append(float(sndObject._dataDict[time][use_level]['P']))
-                temp.append(float(sndObject._dataDict[time][use_level]['T']))
-                dpt.append(float(sndObject._dataDict[time][use_level]['DpT']))
-                ucomp.append(float(sndObject._dataDict[time][use_level]['uW']))
-                vcomp.append(float(sndObject._dataDict[time][use_level]['vW']))
-            print("Found surface record at " + "%.1f" % pressure[0] + "MB")
-        else:
-            raise ValueError("sndObject returned empty for query [" 
-                            + ', '.join(str(x) for x in (modelName, use_parms, point, use_level)) +"]")
+        """Retrieve surface data for the specified model, location, and time range."""
     
-        # return information for plotting
-        return pressure,temp,dpt,ucomp,vcomp
+        pressure, temp, dpt, ucomp, vcomp = [], [], [], [], []
+        use_parms = ['T', 'DpT', 'uW', 'vW', 'P']
+        use_level = "0.0SFC" if modelName.startswith("RRFS-NA") else "0.0FHAG"
+    
+        sndObject = ModelSounding.getSounding(
+            modelName, use_parms, [use_level], location, time
+        )
+    
+        if len(sndObject) > 0:
+            for sndTime in sndObject._dataDict:
+                try:
+                    layer = sndObject._dataDict[sndTime][use_level]
+    
+                    # Retrieve all required parameters before appending
+                    p, t, d, u, v = [
+                        float(layer[param])
+                        for param in ['P', 'T', 'DpT', 'uW', 'vW']
+                    ]
+    
+                except KeyError as e:
+                    print(f"Skipping surface record for {modelName}: missing {e}")
+                    continue
+    
+                pressure.append(p)
+                temp.append(t)
+                dpt.append(d)
+                ucomp.append(u)
+                vcomp.append(v)
+    
+        if pressure:
+            print("Found surface record at %.1f MB" % pressure[0])
+        else:
+            print(f"No complete surface sounding data available for {modelName}")
+    
+        return pressure, temp, dpt, ucomp, vcomp
 
 `Top <https://unidata.github.io/python-awips/examples/generated/Forecast_Model_Vertical_Sounding.html>`__
 
@@ -200,48 +215,49 @@ u-component, v-component, and computed wind arrays.
 .. code:: ipython3
 
     def get_levels_data(modelName, location, time, pressure, temp, dpt, ucomp, vcomp):
-        
+    
         # Get isobaric levels with our requested parameters
         parms = ['T','DpT','uW','vW']
-        levelReq = DataAccessLayer.newDataRequest("grid", envelope=point)
-        levelReq.setLocationNames(model)
-        levelReq.setParameters(*(parms))
+        levelReq = DataAccessLayer.newDataRequest("grid", envelope=location)
+        levelReq.setLocationNames(modelName)
+        levelReq.setParameters(*parms)
         availableLevels = DataAccessLayer.getAvailableLevels(levelReq)
-        
+    
         # Clean levels list of unit string (MB, FHAG, etc.)
         levels = []
         for lvl in availableLevels:
-            name=str(lvl)
+            name = str(lvl)
             if 'MB' in name and '_' not in name:
-                # If this level is above (less than in mb) our 0.0FHAG record
-                if float(name.replace('MB','')) < pressure[0]:
+                # Include pressure levels above the surface,
+                # or all pressure levels if surface pressure is unavailable
+                if not pressure or float(name.replace('MB','')) < pressure[0]:
                     levels.append(lvl)
     
         # Get Sounding
-        sndObject = ModelSounding.getSounding(modelName, parms, levels, location, time)
+        sndObject = ModelSounding.getSounding(
+            modelName, parms, levels, location, time
+        )
     
         if not len(sndObject) > 0:
             raise ValueError("sndObject returned empty for query [" 
-                            + ', '.join(str(x) for x in (model, parms, point, levels)) +"]")
+                            + ', '.join(str(x) for x in
+                            (modelName, parms, location, levels)) + "]")
     
-        for time in sndObject._dataDict:
-            for lvl in sndObject._dataDict[time].levels():
-                for parm in sndObject._dataDict[time][lvl].parameters():
-                    if parm == "T":
-                        temp.append(float(sndObject._dataDict[time][lvl][parm]))
-                    elif parm == "DpT":
-                        dpt.append(float(sndObject._dataDict[time][lvl][parm]))
-                    elif parm == 'uW':
-                        ucomp.append(float(sndObject._dataDict[time][lvl][parm]))
-                    elif parm == 'vW':
-                        vcomp.append(float(sndObject._dataDict[time][lvl][parm]))
-                    else:
-                        print("WHAT IS THIS")
-                        print(sndObject._dataDict[time][lvl][parm])
+        for sndTime in sndObject._dataDict:
+            for lvl in sndObject._dataDict[sndTime].levels():
+                layer = sndObject._dataDict[sndTime][lvl]
+                availableParms = layer.parameters()
+    
+                # Append each parameter, using NaN when unavailable
+                temp.append(float(layer['T']) if 'T' in availableParms else np.nan)
+                dpt.append(float(layer['DpT']) if 'DpT' in availableParms else np.nan)
+                ucomp.append(float(layer['uW']) if 'uW' in availableParms else np.nan)
+                vcomp.append(float(layer['vW']) if 'vW' in availableParms else np.nan)
+    
                 # Pressure is our requested level rather than a returned parameter
                 pressure.append(float(lvl.replace('MB','')))
     
-        # convert to numpy.array()
+        # Convert to numpy arrays
         pressure = np.array(pressure, dtype=float)
         temp = (np.array(temp, dtype=float) - 273.15) * units.degC
         dpt = (np.array(dpt, dtype=float) - 273.15) * units.degC
@@ -249,8 +265,10 @@ u-component, v-component, and computed wind arrays.
         vcomp = (np.array(vcomp, dtype=float) * units('m/s')).to('knots')
         wind = np.sqrt(ucomp**2 + vcomp**2)
     
-        print("Using " + str(len(levels)) + " levels between " + 
-              str("%.1f" % max(pressure)) + " and " + str("%.1f" % min(pressure)) + "MB")
+        print("Using " + str(len(pressure)) + " levels between " +
+              str("%.1f" % max(pressure)) + " and " +
+              str("%.1f" % min(pressure)) + "MB")
+    
         return pressure,temp,dpt,ucomp,vcomp,wind
 
 `Top <https://unidata.github.io/python-awips/examples/generated/Forecast_Model_Vertical_Sounding.html>`__
@@ -322,8 +340,9 @@ store them in variables to use later on.
 
 .. parsed-literal::
 
-    Found surface record at 830.6MB
-    Using 32 levels between 830.6 and 50.0MB
+    Skipping surface record for RRFS-NA: missing 'P'
+    No complete surface sounding data available for RRFS-NA
+    Using 9 levels between 1000.0 and 200.0MB
 
 
 `Top <https://unidata.github.io/python-awips/examples/generated/Forecast_Model_Vertical_Sounding.html>`__
@@ -362,14 +381,14 @@ temperature, dewpoint, and wind data is needed.
 Now that we know how to retreive and plot the data for one model, we can
 run a loop to retreive data for various models and plot them for
 comparison. In this example we’ll also plot RAP13 and GFS20 data to
-compare with NAM40.
+compare with RRFS-NA.
 
 This is also where our functions become so important, because we can
 easily recall all that logic and keep this for-loop fairly simple.
 
 .. code:: ipython3
 
-    models = ["RAP13", "GFS20", "NAM40"]
+    models = ["RAP13", "GFS20", "RRFS-NA"]
     
     for modelName in models:
         timeReq = DataAccessLayer.newDataRequest("grid")
@@ -389,9 +408,9 @@ easily recall all that logic and keep this for-loop fairly simple.
 
 .. parsed-literal::
 
-    Using RAP13 forecast time 2026-09-02 19:00:00 (0)
-    Found surface record at 836.5MB
-    Using 32 levels between 836.5 and 100.0MB
+    Using RAP13 forecast time 2026-12-28 16:00:00 (0)
+    Found surface record at 841.9 MB
+    Using 31 levels between 841.9 and 100.0MB
 
 
 
@@ -400,9 +419,9 @@ easily recall all that logic and keep this for-loop fairly simple.
 
 .. parsed-literal::
 
-    Using GFS20 forecast time 2026-09-02 06:00:00 (0)
-    Found surface record at 839.3MB
-    Using 32 levels between 839.3 and 100.0MB
+    Using GFS20 forecast time 2026-12-28 12:00:00 (0)
+    Found surface record at 844.1 MB
+    Using 23 levels between 844.1 and 100.0MB
 
 
 
@@ -417,9 +436,10 @@ easily recall all that logic and keep this for-loop fairly simple.
 
 .. parsed-literal::
 
-    Using NAM40 forecast time 2026-09-02 12:00:00 (0)
-    Found surface record at 830.6MB
-    Using 32 levels between 830.6 and 50.0MB
+    Using RRFS-NA forecast time 2026-12-28 12:00:00 (0)
+    Skipping surface record for RRFS-NA: missing 'P'
+    No complete surface sounding data available for RRFS-NA
+    Using 9 levels between 1000.0 and 200.0MB
 
 
 
@@ -465,7 +485,7 @@ easily recall all that logic and keep this for-loop fairly simple.
 
 **matplotlib:**
 
-- `matplotlib.pyplot <https://matplotlib.org/3.3.3/api/_as_gen/matplotlib.pyplot.html>`__
+- `matplotlib.pyplot <https://matplotlib.org/stable/api/pyplot_summary.html>`__
 
 **MetPy**
 

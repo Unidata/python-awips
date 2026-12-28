@@ -127,8 +127,8 @@ Returns the cloud coverage values as integer codes (0 through 8).
 In order to plot more than one image, it’s easiest to define common
 logic in a function. Here, a new function called **make_map** is
 defined. This function uses the `matplotlib.pyplot package
-(plt) <https://matplotlib.org/3.3.3/api/_as_gen/matplotlib.pyplot.html>`__
-to create a figure and axis. The geographic extent is set and lat/lon
+(plt) <https://matplotlib.org/stable/api/pyplot_summary.html>`__ to
+create a figure and axis. The geographic extent is set and lat/lon
 gridlines are added for context.
 
 .. code:: ipython3
@@ -679,7 +679,7 @@ that already contains our map and METARs data.
 
 **matplotlib:**
 
-- `matplotlib.pyplot() <https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.html>`__
+- `matplotlib.pyplot() <https://matplotlib.org/stable/api/pyplot_summary.html>`__
 - `matplotlib.pyplot.figure() <https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.figure.html>`__
 - `ax.set_extent <https://matplotlib.org/stable/api/image_api.html?highlight=set_extent#matplotlib.image.AxesImage.set_extent>`__
 - `ax.set_title <https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.set_title.html>`__

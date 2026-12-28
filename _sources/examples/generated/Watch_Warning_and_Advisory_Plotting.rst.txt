@@ -99,8 +99,8 @@ place. It is a function you will find in most of our example notebooks.
 
 Here, a new function called **make_map** is defined. This function uses
 the `matplotlib.pyplot package
-(plt) <https://matplotlib.org/3.3.3/api/_as_gen/matplotlib.pyplot.html>`__
-to create a figure and axis. The lat/lon grids are added.
+(plt) <https://matplotlib.org/stable/api/pyplot_summary.html>`__ to
+create a figure and axis. The lat/lon grids are added.
 
 .. code:: ipython3
 
@@ -565,7 +565,7 @@ all the features to the axes, and add the legend as well.
 
 **matplotlib**
 
-- `matplotlib.pyplot() <https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.html>`__
+- `matplotlib.pyplot() <https://matplotlib.org/stable/api/pyplot_summary.html>`__
 - `matplotlib.pyplot.legend() <https://matplotlib.org/3.1.1/api/_as_gen/matplotlib.pyplot.legend.html>`__
 - `matplotlib.pyplot.axes() <https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.axes.html>`__
 - `matplotlib.pyplot.figure() <https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.figure.html>`__

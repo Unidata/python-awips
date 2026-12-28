@@ -535,7 +535,7 @@ a higher resolution model (GFS20 vs. GFS1.0).
 `awips.PyGridData <http://unidata.github.io/python-awips/api/PyGridData.html>`__
 
 **matplotlib:** \*
-`matplotlib.pyplot <https://matplotlib.org/3.3.3/api/_as_gen/matplotlib.pyplot.html>`__
+`matplotlib.pyplot <https://matplotlib.org/stable/api/pyplot_summary.html>`__
 \*
 `matplotlib.pyplot.subplot <https://matplotlib.org/3.3.3/api/_as_gen/matplotlib.pyplot.subplot.html>`__
 \*

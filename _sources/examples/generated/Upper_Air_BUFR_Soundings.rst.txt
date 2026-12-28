@@ -376,7 +376,7 @@ Create and display SkewT and Hodograph plots using MetPy.
 
 **matplotlib:**
 
-- `matplotlib.pyplot <https://matplotlib.org/3.3.3/api/_as_gen/matplotlib.pyplot.html>`__
+- `matplotlib.pyplot <https://matplotlib.org/stable/api/pyplot_summary.html>`__
 
 **MetPy**
 
